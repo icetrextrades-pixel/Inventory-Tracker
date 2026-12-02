@@ -86,10 +86,60 @@ data class SaleLineEntity(
 
 data class SaleCartLine(val productId: String, val quantity: Int)
 
+@Entity(tableName = "stock_imports", indices = [Index("shopId"), Index("appliedAt)])
+data class StockImportEntity(
+    @PrimaryKey val updateId: String,
+    val shopId: String,
+    val effectiveDate: String,
+    val appliedAt: Long
+)
+
+data class StockImportLine(val productName: String, val quantity: Int)
+
 @Dao
 interface StockDao {
     @Query("SELECT * FROM products WHERE id = :productId LIMIT 1")
     suspend fun getProduct(productId: String): ProductEntity?
+
+
+    @Query("SELECT * FROM products WHERE shopId = :shopId AND archived = 0 AND name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun getProductByName(shopId: String, name: String): ProductEntity?
+
+    @Query("SELECT * FROM stock_imports WHERE updateId = :updateId LIMIT 1")
+    suspend fun getStockImport(updateId: String): StockImportEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertStockImport(record: StockImportEntity)
+
+    @Query("UPDATE products SET quantityOnHand = :quantity, updatedAt = :updatedAt WHERE id = :productId")
+    suspend fun setQuantity(productId: String, quantity: Int, updatedAt: Long): Int
+
+    @Transaction
+    suspend fun applyStocktakeUpdate(shopId: String, updateId: String, effectiveDate: String, lines: List<StockImportLine>, appliedAt: Long) {
+        require(updateId.isNotBlank() && effectiveDate.isNotBlank() && lines.isNotEmpty()) { "Invalid stock update" }
+        check(getStockImport(updateId) == null) { "This stock update has already been applied" }
+        require(lines.map { it.productName.trim().lowercase() }.distinct().size == lines.size) { "Duplicate product in update code" }
+        require(lines.all { it.productName.isNotBlank() && it.quantity >= 0 }) { "Invalid product or quantity" }
+        val matched = lines.map { line ->
+            val product = getProductByName(shopId, line.productName.trim()) ?: error("Product not found: " + line.productName)
+            product to line.quantity
+        }
+        matched.forEach { (product, newQuantity) ->
+            val delta = newQuantity - product.quantityOnHand
+            val changed = setQuantity(product.id, newQuantity, appliedAt)
+            check(changed == 1) { "Could not update " + product.name }
+            if (delta != 0) {
+                val movementId = UUID.randomUUID().toString()
+                insertMovement(StockMovementEntity(movementId, shopId, product.id, "STOCKTAKE_IMPORT", delta,
+                    "Stocktake " + effectiveDate + " · update " + updateId, updateId, appliedAt))
+                enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCK_MOVEMENT",
+                    """{"movementId":"$movementId","productId":"${product.id}","delta":$delta,"reason":"Stocktake $effectiveDate","updateId":"$updateId"}""", appliedAt))
+            }
+        }
+        insertStockImport(StockImportEntity(updateId, shopId, effectiveDate, appliedAt))
+        enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCKTAKE_IMPORT",
+            """{"updateId":"$updateId","effectiveDate":"$effectiveDate","itemCount":${lines.size}}""", appliedAt))
+    }
 
     @Query("SELECT * FROM sales WHERE shopId = :shopId ORDER BY createdAt DESC LIMIT 100")
     fun observeSales(shopId: String): Flow<List<SaleEntity>>
@@ -186,8 +236,8 @@ interface StockDao {
 }
 
 @Database(
-    entities = [ProductEntity::class, ProductPackageEntity::class, StockMovementEntity::class, SyncQueueEntity::class, SaleEntity::class, SaleLineEntity::class],
-    version = 4,
+    entities = [ProductEntity::class, ProductPackageEntity::class, StockMovementEntity::class, SyncQueueEntity::class, SaleEntity::class, SaleLineEntity::class, StockImportEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class MutoweiDatabase : RoomDatabase() {
