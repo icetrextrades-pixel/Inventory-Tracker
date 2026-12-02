@@ -42,6 +42,7 @@ fun InventoryScreen(shop: Shop, padding: PaddingValues) {
     LaunchedEffect(shop) { if (shop == Shop.BIZZY) BizzyAuditCatalogue.seed(dao) }
     var search by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
+    var showStockUpdate by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
     var selectedProduct by remember { mutableStateOf<ProductEntity?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -76,7 +77,9 @@ fun InventoryScreen(shop: Shop, padding: PaddingValues) {
                 OutlinedButton(onClick = { showHistory = true }) {
                     Icon(Icons.Default.History, null); Spacer(Modifier.width(5.dp)); Text("History")
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
+                OutlinedButton(onClick = { showStockUpdate = true }) { Text("Update stock") }
+                Spacer(Modifier.width(6.dp))
                 Button(onClick = { showAdd = true }, colors = ButtonDefaults.buttonColors(containerColor = StockInk), shape = RoundedCornerShape(12.dp)) {
                     Icon(Icons.Default.Add, null); Spacer(Modifier.width(5.dp)); Text("Add")
                 }
@@ -111,6 +114,16 @@ fun InventoryScreen(shop: Shop, padding: PaddingValues) {
         }
         item { Text("Changes are saved locally. Cloud sync will be connected after the data structure is validated.", fontSize = 11.sp, color = StockMuted) }
         if (error != null) item { Text(error!!, color = Color(0xFFB94A48), fontSize = 12.sp) }
+    }
+
+    if (showStockUpdate) {
+        StockUpdateDialog(
+            shop = shop,
+            products = products,
+            dao = dao,
+            onDismiss = { showStockUpdate = false },
+            onApplied = { showStockUpdate = false; error = null }
+        )
     }
 
     if (showAdd) {
