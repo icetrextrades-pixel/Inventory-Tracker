@@ -94,7 +94,7 @@ data class StockImportEntity(
     val appliedAt: Long
 )
 
-data class StockImportLine(val productName: String, val quantity: Int)
+data class StockImportLine(val productName: String, val quantity: Int, val baseUnit: String, val category: String)
 
 @Dao
 interface StockDao {
@@ -121,7 +121,12 @@ interface StockDao {
         require(lines.map { it.productName.trim().lowercase() }.distinct().size == lines.size) { "Duplicate product in update code" }
         require(lines.all { it.productName.isNotBlank() && it.quantity >= 0 }) { "Invalid product or quantity" }
         val matched = lines.map { line ->
-            val product = getProductByName(shopId, line.productName.trim()) ?: error("Product not found: " + line.productName)
+            val existing = getProductByName(shopId, line.productName.trim())
+            val product = existing ?: ProductEntity(
+                id = UUID.randomUUID().toString(), shopId = shopId, name = line.productName.trim(),
+                baseUnit = line.baseUnit.ifBlank { "units" }, category = line.category.ifBlank { "Imported" },
+                sellingPriceMinor = 0L, lowStockThreshold = null, quantityOnHand = 0, updatedAt = appliedAt
+            ).also { insertProduct(it) }
             product to line.quantity
         }
         matched.forEach { (product, newQuantity) ->
