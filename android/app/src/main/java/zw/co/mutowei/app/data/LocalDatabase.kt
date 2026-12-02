@@ -86,7 +86,7 @@ data class SaleLineEntity(
 
 data class SaleCartLine(val productId: String, val quantity: Int)
 
-@Entity(tableName = "stock_imports", indices = [Index("shopId"), Index("appliedAt)])
+@Entity(tableName = "stock_imports", indices = [Index("shopId"), Index("appliedAt")])
 data class StockImportEntity(
     @PrimaryKey val updateId: String,
     val shopId: String,
