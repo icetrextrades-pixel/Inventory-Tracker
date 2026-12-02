@@ -90,12 +90,12 @@ fun StockUpdateDialog(
                     if (parseError != null) Text(parseError, color = Color(0xFFB42318), style = MaterialTheme.typography.bodySmall)
                     if (parsed != null && !shopMatches) Text("This code is for a different shop. Select the matching shop first.", color = Color(0xFFB42318))
                     if (parsed != null && shopMatches) {
-                        Text("\${parsed.lines.size} products · effective \${parsed.effectiveDate}", fontWeight = FontWeight.SemiBold)
+                        Text("${parsed.lines.size} products · effective ${parsed.effectiveDate}", fontWeight = FontWeight.SemiBold)
                         Text("Press Review to inspect every quantity before applying.", color = Color(0xFF667085), style = MaterialTheme.typography.bodySmall)
                     }
                     if (error != null) Text(error!!, color = Color(0xFFB42318))
                 } else {
-                    Text("\${parsed!!.effectiveDate} · \${shop.displayName}", fontWeight = FontWeight.SemiBold)
+                    Text("${parsed!!.effectiveDate} · ${shop.displayName}", fontWeight = FontWeight.SemiBold)
                     Text("Existing products will be set to the new count. Missing products will be created with no selling price set.", color = Color(0xFF667085), style = MaterialTheme.typography.bodySmall)
                     LazyColumn(modifier = Modifier.heightIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(previewRows) { (line, oldQuantity, exists) ->
@@ -103,7 +103,7 @@ fun StockUpdateDialog(
                                 Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
                                         Text(line.productName, fontWeight = FontWeight.SemiBold)
-                                        Text(if (exists) "Current: $oldQuantity  →  New: \${line.quantity}" else "New product · \${line.category} · \${line.baseUnit}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF667085))
+                                        Text(if (exists) "Current: $oldQuantity  →  New: ${line.quantity}" else "New product · ${line.category} · ${line.baseUnit}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF667085))
                                     }
                                     Text(line.quantity.toString(), fontWeight = FontWeight.Bold)
                                 }
