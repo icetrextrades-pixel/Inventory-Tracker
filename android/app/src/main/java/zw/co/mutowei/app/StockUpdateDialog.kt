@@ -30,9 +30,9 @@ private fun parseStockUpdateCode(raw: String): ParsedStockUpdate {
     val shop = rows.getOrNull(1)?.split("|")
     val date = rows.getOrNull(2)?.split("|")
     val id = rows.getOrNull(3)?.split("|")
-    require(shop?.size == 2 && shop[0] == "SHOP") { "Missing shop identifier." }
-    require(date?.size == 2 && date[0] == "DATE") { "Missing effective date." }
-    require(id?.size == 2 && id[0] == "ID" && id[1].matches(Regex("[A-Za-z0-9._-]{6,80}"))) { "Invalid update ID." }
+    require(shop != null && shop.size == 2 && shop[0] == "SHOP") { "Missing shop identifier." }
+    require(date != null && date.size == 2 && date[0] == "DATE") { "Missing effective date." }
+    require(id != null && id.size == 2 && id[0] == "ID" && id[1].matches(Regex("[A-Za-z0-9._-]{6,80}"))) { "Invalid update ID." }
     LocalDate.parse(date[1])
     val lines = rows.drop(4).map { row ->
         val parts = row.split("|")
