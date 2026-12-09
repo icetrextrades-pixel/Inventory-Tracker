@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -59,6 +60,7 @@ fun StockUpdateDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var applying by remember { mutableStateOf(false) }
     var review by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val parsed = remember(code, shop) {
         runCatching { parseStockUpdateCode(code) }.getOrNull()
@@ -79,6 +81,12 @@ fun StockUpdateDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!review) {
                     Text("Paste the Stock Update Code prepared for this shop. Nothing changes until you review and apply it.", color = Color(0xFF667085))
+                    if (shop == Shop.BIZZY) {
+                        OutlinedButton(onClick = {
+                            code = context.assets.open("bizzy-stock-update-2026-12-08.txt").bufferedReader().use { it.readText() }
+                            error = null
+                        }) { Text("Load 8 Dec Bizzy baseline") }
+                    }
                     OutlinedTextField(
                         value = code,
                         onValueChange = { code = it; error = null },
