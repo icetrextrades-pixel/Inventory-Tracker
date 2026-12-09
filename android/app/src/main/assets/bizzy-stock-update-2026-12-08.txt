@@ -1,0 +1,83 @@
+MUTOWEI-STOCK-UPDATE|1
+SHOP|bizzy-tuckshop
+DATE|2026-12-08
+ID|BIZZY-20261208-BASELINE01
+ITEM|Scud|5|units|General
+ITEM|Super|5|bottles|Beer
+ITEM|Nyathi|6|bottles|Beer
+ITEM|Pilsener quart|8|bottles|Beer
+ITEM|Castle quart|28|bottles|Beer
+ITEM|Black Label quart|12|bottles|Beer
+ITEM|Rockers|15|pieces|Sweets
+ITEM|Sugar|4|units|Groceries
+ITEM|Rice|2|units|Groceries
+ITEM|Sugar 1kg|1|cartons|Groceries
+ITEM|Ideal Value White Rice 10x2kg|1|cartons|Groceries
+ITEM|Sun Soya White Rice 10x2kg|1|cartons|Groceries
+ITEM|Salt 2kg|7|units|Groceries
+ITEM|Salt 1kg|3|units|Groceries
+ITEM|Coarse 1kg|7|units|Groceries
+ITEM|Tanganda|4|units|Groceries
+ITEM|Blue band|29|units|Groceries
+ITEM|Tea leaves 125g|4|units|Groceries
+ITEM|Tea leaves 50g|1|units|Groceries
+ITEM|Vanilla bite|2|units|Snacks
+ITEM|Joe vanilla|3|units|Snacks
+ITEM|Bread|8|loaves|Bakery
+ITEM|Lemon bite|1|units|Snacks
+ITEM|Matches|21|boxes|Household
+ITEM|Gango|15|units|General
+ITEM|Cheetos|6|units|Snacks
+ITEM|Chicken curls|5|units|Snacks
+ITEM|Mega snax|7|units|Snacks
+ITEM|Plastic cover|2|pieces|Stationery
+ITEM|Graph book|10|books|Stationery
+ITEM|Life buoy|4|bars|Household
+ITEM|Pen|19|pieces|Stationery
+ITEM|Pain-eeze|28|units|General
+ITEM|Pumber|10|units|General
+ITEM|Pegasus|170|cigarettes|Cigarettes
+ITEM|Mint Branson|180|cigarettes|Cigarettes
+ITEM|Madison|20|cigarettes|Cigarettes
+ITEM|Dairibord Steri Milk 12x500ml|4|cartons|Drinks
+ITEM|Pfuko Maheu Traditional 12x500ml|3|cartons|Drinks
+ITEM|Better Buy Spaghetti 20x400g|1|cartons|Groceries
+ITEM|Primo Penne 20x300g|1|cartons|Groceries
+ITEM|Proton Cookies 24x130g|1|cartons|Snacks
+ITEM|Blue Ribbon S/R Flour 10x2kg|1|cartons|Groceries
+ITEM|Lucky Star Sardines Tomato 5x155g|1|cartons|Groceries
+ITEM|Probrands Popcorn 10x500g|1|cartons|Snacks
+ITEM|Karinga Usavi Mix Chicken 12x50g|1|cartons|Groceries
+ITEM|Karinga Usavi Mix Beef 12x50g|1|cartons|Groceries
+ITEM|Royco Usavi Mix Beef 10x50g|1|cartons|Groceries
+ITEM|Royco Usavi Mix Chicken 10x50g|1|cartons|Groceries
+ITEM|Sun Soya Cooking Oil 12x2L|2|cartons|Drinks
+ITEM|Cookmore Cooking Oil 12x750ml|1|cartons|Drinks
+ITEM|Ellis Brown Creamer 12x750g|1|cartons|Groceries
+ITEM|Revive Dairy Blend Tropical 6x1L|2|cartons|General
+ITEM|Revive Dairy Blend Peach & Apricot 6x1L|2|cartons|General
+ITEM|Revive Dairy Blend Orange 6x1L|1|cartons|General
+ITEM|Citro Dairy Blend Juice Tropical 6x1L|1|cartons|Drinks
+ITEM|Aroma Instant Noodles Beef 8x5x70g|1|cartons|Groceries
+ITEM|Jumbo Snacks Beef 20x24g|2|cartons|Snacks
+ITEM|Jumbo Snacks Cream & Cheese 20x24g|2|cartons|Snacks
+ITEM|Jumbo Snacks Fruit Chutney 20x24g|6|cartons|Snacks
+ITEM|Crystal Mints 1kg|1|cartons|Snacks
+ITEM|Zumbo Chocolate Lollipop 48u|1|cartons|Snacks
+ITEM|Arenel Apricot Balls 50u|1|cartons|Snacks
+ITEM|Spuds Tomato Ketchup 20x75g|1|cartons|General
+ITEM|Kreckle Fruto Pop Lollipop 48u|2|cartons|Snacks
+ITEM|G Day Lemon Loose Biscuits 20x250g|1|cartons|Snacks
+ITEM|G Day Chocolate Loose Biscuits 20x250g|1|cartons|Snacks
+ITEM|G Day Banana Loose Biscuits 20x250g|1|cartons|Snacks
+ITEM|Sun Mixed Fruit Jam Jar 12x500g|1|cartons|Groceries
+ITEM|Dandy Watermelon Ball Gums 510g|1|cartons|Snacks
+ITEM|Ballyhouse Blackberry 6x2L|1|cartons|Drinks
+ITEM|Mazoe Raspberry LC Syrup 6x2L|1|cartons|Drinks
+ITEM|Valley Fresh Tomato Sauce 12x375ml|1|cartons|Groceries
+ITEM|Quick Brew Tea Bags Box 24x50s|1|cartons|Groceries
+ITEM|Rajah Curry Powder Medium 10x50g|1|cartons|Groceries
+ITEM|Sona Bath Soap White 10x250g|1|cartons|Groceries
+ITEM|Lobels Bermuda Creams 12x150g|1|cartons|General
+ITEM|Sting Gold Energy Drink 12x500ml|2|cartons|Drinks
+ITEM|Sting Red Energy Drink 12x500ml|2|cartons|Drinks
