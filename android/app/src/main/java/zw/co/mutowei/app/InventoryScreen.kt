@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import zw.co.mutowei.app.data.BizzyAuditCatalogue
 import zw.co.mutowei.app.data.DatabaseProvider
 import zw.co.mutowei.app.data.ProductEntity
 import zw.co.mutowei.app.data.ProductPackageEntity
@@ -39,7 +38,6 @@ fun InventoryScreen(shop: Shop, padding: PaddingValues) {
     val products by dao.observeProducts(shop.id).collectAsState(initial = emptyList())
     val movements by dao.observeMovements(shop.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    LaunchedEffect(shop) { if (shop == Shop.BIZZY) BizzyAuditCatalogue.seed(dao) }
     var search by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
     var showStockUpdate by remember { mutableStateOf(false) }
