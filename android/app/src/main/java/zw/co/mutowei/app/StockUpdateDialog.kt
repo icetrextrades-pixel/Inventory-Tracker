@@ -95,7 +95,7 @@ fun StockUpdateDialog(
                         onValueChange = { code = it; error = null },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp, max = 260.dp),
                         label = { Text("Stock Update Code") },
-                        placeholder = { Text("MUTOWEI-STOCK-UPDATE|1") },
+                        placeholder = { Text("MUTOWEI-STOCK-UPDATE|2") },
                         minLines = 6
                     )
                     if (parseError != null) Text(parseError, color = Color(0xFFB42318), style = MaterialTheme.typography.bodySmall)
