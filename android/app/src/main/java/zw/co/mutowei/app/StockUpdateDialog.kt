@@ -26,8 +26,8 @@ private data class ParsedStockUpdate(
 
 private fun parseStockUpdateCode(raw: String): ParsedStockUpdate {
     val rows = raw.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-    require(rows.size >= 5) { "The update code is incomplete." }
-    require(rows[0] == "MUTOWEI-STOCK-UPDATE|1") { "This is not a recognised Mutowei stock update code." }
+    require(rows.size >= 6) { "The update code is incomplete." }
+    require(rows[0] == "MUTOWEI-STOCK-UPDATE|2") { "This is not a recognised Mutowei stock update code." }
     val shop = rows.getOrNull(1)?.split("|")
     val date = rows.getOrNull(2)?.split("|")
     val id = rows.getOrNull(3)?.split("|")
@@ -35,13 +35,16 @@ private fun parseStockUpdateCode(raw: String): ParsedStockUpdate {
     require(date != null && date.size == 2 && date[0] == "DATE") { "Missing effective date." }
     require(id != null && id.size == 2 && id[0] == "ID" && id[1].matches(Regex("[A-Za-z0-9._-]{6,80}"))) { "Invalid update ID." }
     LocalDate.parse(date[1])
-    val lines = rows.drop(4).map { row ->
+    val invoice = rows.getOrNull(4)?.split("|")
+    require(invoice != null && invoice.size == 3 && invoice[0] == "INVOICE") { "Missing receipt reference." }
+    val lines = rows.drop(5).map { row ->
         val parts = row.split("|")
-        require(parts.size == 5 && parts[0] == "ITEM") { "Invalid item row: $row" }
+        require(parts.size == 6 && parts[0] == "ITEM") { "Invalid item row: $row" }
         val name = parts[1].trim()
-        val quantity = parts[2].toIntOrNull()
-        require(name.isNotBlank() && quantity != null && quantity >= 0) { "Invalid item name or quantity: $row" }
-        StockImportLine(name, quantity, parts[3].trim().ifBlank { "units" }, parts[4].trim().ifBlank { "Imported" })
+        val opening = parts[2].toIntOrNull()
+        val received = parts[3].toIntOrNull()
+        require(name.isNotBlank() && opening != null && opening >= 0 && received != null && received >= 0) { "Invalid item name or quantity: $row" }
+        StockImportLine(name, opening, received, parts[4].trim().ifBlank { "units" }, parts[5].trim().ifBlank { "Imported" })
     }
     require(lines.isNotEmpty()) { "No stock items were found in the code." }
     require(lines.map { it.productName.lowercase() }.distinct().size == lines.size) { "The code contains duplicate product names." }
@@ -98,7 +101,7 @@ fun StockUpdateDialog(
                     if (parseError != null) Text(parseError, color = Color(0xFFB42318), style = MaterialTheme.typography.bodySmall)
                     if (parsed != null && !shopMatches) Text("This code is for a different shop. Select the matching shop first.", color = Color(0xFFB42318))
                     if (parsed != null && shopMatches) {
-                        Text("${parsed.lines.size} products · effective ${parsed.effectiveDate}", fontWeight = FontWeight.SemiBold)
+                        Text("${parsed.lines.size} products · effective ${parsed.effectiveDate} · invoice 332/8985", fontWeight = FontWeight.SemiBold)
                         Text("Press Review to inspect every quantity before applying.", color = Color(0xFF667085), style = MaterialTheme.typography.bodySmall)
                     }
                     if (error != null) Text(error!!, color = Color(0xFFB42318))
@@ -111,9 +114,9 @@ fun StockUpdateDialog(
                                 Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
                                         Text(line.productName, fontWeight = FontWeight.SemiBold)
-                                        Text(if (exists) "Current: $oldQuantity  →  New: ${line.quantity}" else "New product · ${line.category} · ${line.baseUnit}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF667085))
+                                        Text(if (exists) "Opening: ${line.openingQuantity} · Received: ${line.receivedQuantity} · Current: $oldQuantity" else "Opening: ${line.openingQuantity} · Received: ${line.receivedQuantity} · ${line.category} · ${line.baseUnit}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF667085))
                                     }
-                                    Text(line.quantity.toString(), fontWeight = FontWeight.Bold)
+                                    Text(line.totalQuantity.toString(), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
