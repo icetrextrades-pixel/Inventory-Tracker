@@ -94,7 +94,7 @@ data class StockImportEntity(
     val appliedAt: Long
 )
 
-data class StockImportLine(val productName: String, val quantity: Int, val baseUnit: String, val category: String)
+data class StockImportLine(val productName: String, val openingQuantity: Int, val receivedQuantity: Int, val baseUnit: String, val category: String) { val totalQuantity: Int get() = openingQuantity + receivedQuantity }
 
 @Dao
 interface StockDao {
@@ -119,7 +119,7 @@ interface StockDao {
         require(updateId.isNotBlank() && effectiveDate.isNotBlank() && lines.isNotEmpty()) { "Invalid stock update" }
         check(getStockImport(updateId) == null) { "This stock update has already been applied" }
         require(lines.map { it.productName.trim().lowercase() }.distinct().size == lines.size) { "Duplicate product in update code" }
-        require(lines.all { it.productName.isNotBlank() && it.quantity >= 0 }) { "Invalid product or quantity" }
+        require(lines.all { it.productName.isNotBlank() && it.openingQuantity >= 0 && it.receivedQuantity >= 0 }) { "Invalid product or quantity" }
         val matched = lines.map { line ->
             val existing = getProductByName(shopId, line.productName.trim())
             val product = existing ?: ProductEntity(
@@ -127,9 +127,10 @@ interface StockDao {
                 baseUnit = line.baseUnit.ifBlank { "units" }, category = line.category.ifBlank { "Imported" },
                 sellingPriceMinor = 0L, lowStockThreshold = null, quantityOnHand = 0, updatedAt = appliedAt
             ).also { insertProduct(it) }
-            product to line.quantity
+            product to line
         }
-        matched.forEach { (product, newQuantity) ->
+        matched.forEach { (product, line) ->
+            val newQuantity = line.totalQuantity
             val delta = newQuantity - product.quantityOnHand
             val changed = setQuantity(product.id, newQuantity, appliedAt)
             check(changed == 1) { "Could not update " + product.name }
