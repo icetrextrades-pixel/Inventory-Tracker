@@ -134,6 +134,16 @@ interface StockDao {
             val delta = newQuantity - product.quantityOnHand
             val changed = setQuantity(product.id, newQuantity, appliedAt)
             check(changed == 1) { "Could not update " + product.name }
+            if (line.openingQuantity > 0) {
+                val openingId = UUID.randomUUID().toString()
+                insertMovement(StockMovementEntity(openingId, shopId, product.id, "OPENING", line.openingQuantity, "Opening stock as at " + effectiveDate, updateId, appliedAt))
+                enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCK_MOVEMENT", """{"movementId":"$openingId","productId":"${product.id}","delta":${line.openingQuantity},"movementType":"OPENING","updateId":"$updateId"}""", appliedAt))
+            }
+            if (line.receivedQuantity > 0) {
+                val receiveId = UUID.randomUUID().toString()
+                insertMovement(StockMovementEntity(receiveId, shopId, product.id, "RECEIVE", line.receivedQuantity, "N. Richards invoice 332/8985 · received " + effectiveDate, updateId, appliedAt))
+                enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCK_MOVEMENT", """{"movementId":"$receiveId","productId":"${product.id}","delta":${line.receivedQuantity},"movementType":"RECEIVE","reference":"332/8985","updateId":"$updateId"}""", appliedAt))
+            }
             if (delta != 0) {
                 val movementId = UUID.randomUUID().toString()
                 insertMovement(StockMovementEntity(movementId, shopId, product.id, "STOCKTAKE_IMPORT", delta,
