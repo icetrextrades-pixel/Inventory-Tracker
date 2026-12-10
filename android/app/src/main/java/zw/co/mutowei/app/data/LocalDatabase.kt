@@ -144,12 +144,11 @@ interface StockDao {
                 insertMovement(StockMovementEntity(receiveId, shopId, product.id, "RECEIVE", line.receivedQuantity, "N. Richards invoice 332/8985 · received " + effectiveDate, updateId, appliedAt))
                 enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCK_MOVEMENT", """{"movementId":"$receiveId","productId":"${product.id}","delta":${line.receivedQuantity},"movementType":"RECEIVE","reference":"332/8985","updateId":"$updateId"}""", appliedAt))
             }
-            if (delta != 0) {
+            val reconciliationDelta = -product.quantityOnHand
+            if (reconciliationDelta != 0) {
                 val movementId = UUID.randomUUID().toString()
-                insertMovement(StockMovementEntity(movementId, shopId, product.id, "STOCKTAKE_IMPORT", delta,
-                    "Stocktake " + effectiveDate + " · update " + updateId, updateId, appliedAt))
-                enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCK_MOVEMENT",
-                    """{"movementId":"$movementId","productId":"${product.id}","delta":$delta,"reason":"Stocktake $effectiveDate","updateId":"$updateId"}""", appliedAt))
+                insertMovement(StockMovementEntity(movementId, shopId, product.id, "STOCKTAKE_IMPORT", reconciliationDelta, "Replace pre-baseline local balance · " + updateId, updateId, appliedAt))
+                enqueue(SyncQueueEntity(UUID.randomUUID().toString(), shopId, "STOCK_MOVEMENT", """{"movementId":"$movementId","productId":"${product.id}","delta":$reconciliationDelta,"reason":"Replace pre-baseline local balance","updateId":"$updateId"}""", appliedAt))
             }
         }
         insertStockImport(StockImportEntity(updateId, shopId, effectiveDate, appliedAt))
