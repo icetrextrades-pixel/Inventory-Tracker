@@ -159,6 +159,9 @@ interface StockDao {
             """{"updateId":"$updateId","effectiveDate":"$effectiveDate","itemCount":${lines.size}}""", appliedAt))
     }
 
+    @Query("UPDATE products SET sellingPriceMinor = :priceMinor, updatedAt = :updatedAt WHERE id = :productId")
+    suspend fun updateSellingPrice(productId: String, priceMinor: Long, updatedAt: Long): Int
+
     @Query("SELECT * FROM sales WHERE shopId = :shopId ORDER BY createdAt DESC LIMIT 100")
     fun observeSales(shopId: String): Flow<List<SaleEntity>>
 
