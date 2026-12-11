@@ -1,5 +1,6 @@
 package zw.co.mutowei.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -72,7 +73,7 @@ data class SaleEntity(
     val paymentMethod: String,
     val createdAt: Long,
     val customerName: String? = null,
-    val amountPaidMinor: Long = 0L
+    @ColumnInfo(defaultValue = "0") val amountPaidMinor: Long = 0L
 )
 
 @Entity(tableName = "sale_lines", indices = [Index("saleId"), Index("productId")])
