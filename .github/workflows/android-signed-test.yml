@@ -7,7 +7,7 @@ on:
         description: "Branch or tag to build"
         required: true
         type: string
-        default: "feature/android-sales-v0.6.0"
+        default: "feature/android-sales-pricing-v0.6.1"
 
 permissions:
   contents: read
@@ -72,14 +72,14 @@ jobs:
           set -euo pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          aapt dump badging "$APK" | grep -E "^package: name='zw.co.mutowei.app' versionCode='7' versionName='0.6.0'"
+          aapt dump badging "$APK" | grep -E "^package: name='zw.co.mutowei.app' versionCode='8' versionName='0.6.1'"
           apksigner verify --verbose --print-certs "$APK"
           sha256sum "$APK" | tee "$APK.sha256"
 
       - name: Upload signed test APK (not a public release)
         uses: actions/upload-artifact@v4
         with:
-          name: mutowei-investments-signed-test-v0.6.0
+          name: mutowei-investments-signed-test-v0.6.1
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-release.apk.sha256
