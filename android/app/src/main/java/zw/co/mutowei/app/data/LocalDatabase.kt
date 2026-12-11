@@ -1,5 +1,6 @@
 package zw.co.mutowei.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -70,7 +71,9 @@ data class SaleEntity(
     val shopId: String,
     val totalMinor: Long,
     val paymentMethod: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val customerName: String? = null,
+    @ColumnInfo(defaultValue = "0") val amountPaidMinor: Long = 0L
 )
 
 @Entity(tableName = "sale_lines", indices = [Index("saleId"), Index("productId")])
@@ -209,8 +212,8 @@ interface StockDao {
     suspend fun enqueue(operation: SyncQueueEntity)
 
     @Transaction
-    suspend fun recordSale(shopId: String, paymentMethod: String, cart: List<SaleCartLine>, saleId: String, createdAt: Long) {
-        require(paymentMethod == "CASH" || paymentMethod == "ECOCASH") { "Unsupported payment method" }
+    suspend fun recordSale(shopId: String, paymentMethod: String, cart: List<SaleCartLine>, saleId: String, createdAt: Long, customerName: String? = null) {
+        require(paymentMethod == "CASH" || paymentMethod == "ECOCASH" || paymentMethod == "CREDIT") { "Unsupported payment method" }
         require(cart.isNotEmpty()) { "Cart is empty" }
         require(cart.all { it.quantity > 0 }) { "Invalid sale quantity" }
         require(cart.map { it.productId }.distinct().size == cart.size) { "Duplicate cart item" }
@@ -221,8 +224,10 @@ interface StockDao {
             check(product.quantityOnHand >= line.quantity) { "Not enough stock for ${product.name}" }
             product to line.quantity
         }
+        if (paymentMethod == "CREDIT") require(!customerName.isNullOrBlank()) { "Customer name is required for a credit sale" }
         val total = products.sumOf { (product, qty) -> product.sellingPriceMinor * qty }
-        insertSale(SaleEntity(saleId, shopId, total, paymentMethod, createdAt))
+        val amountPaid = if (paymentMethod == "CREDIT") 0L else total
+        insertSale(SaleEntity(saleId, shopId, total, paymentMethod, createdAt, customerName?.trim()?.takeIf { paymentMethod == "CREDIT" }, amountPaid))
         insertSaleLines(products.map { (product, qty) ->
             SaleLineEntity(UUID.randomUUID().toString(), saleId, product.id, product.name, qty,
                 product.sellingPriceMinor, product.sellingPriceMinor * qty)
@@ -252,7 +257,7 @@ interface StockDao {
 
 @Database(
     entities = [ProductEntity::class, ProductPackageEntity::class, StockMovementEntity::class, SyncQueueEntity::class, SaleEntity::class, SaleLineEntity::class, StockImportEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class MutoweiDatabase : RoomDatabase() {

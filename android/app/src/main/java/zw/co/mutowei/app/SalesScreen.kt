@@ -47,9 +47,11 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
     val todaySales = sales.filter { it.createdAt >= todayStart }
     val cashToday = todaySales.filter { it.paymentMethod == "CASH" }.sumOf { it.totalMinor }
     val ecoCashToday = todaySales.filter { it.paymentMethod == "ECOCASH" }.sumOf { it.totalMinor }
+    val creditToday = todaySales.filter { it.paymentMethod == "CREDIT" }.sumOf { (it.totalMinor - it.amountPaidMinor).coerceAtLeast(0L) }
     var search by remember(shop.id) { mutableStateOf("") }
     var cart by remember(shop.id) { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var payment by remember { mutableStateOf("CASH") }
+    var customerName by remember { mutableStateOf("") }
     var checkoutOpen by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -79,6 +81,9 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total received", fontWeight = FontWeight.Bold, color = SalesInk); Text(money(cashToday + ecoCashToday), fontWeight = FontWeight.Bold, color = SalesNavy)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("New credit today", color = SalesMuted, fontSize = 12.sp); Text(money(creditToday), fontWeight = FontWeight.SemiBold, color = Color(0xFFB94A48))
                     }
                 }
             }
@@ -134,7 +139,8 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
             Surface(color = Color.White, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (sale.paymentMethod == "CASH") "Cash sale" else "EcoCash sale", fontWeight = FontWeight.SemiBold, color = SalesInk)
+                        Text(when (sale.paymentMethod) { "CASH" -> "Cash sale"; "ECOCASH" -> "EcoCash sale"; else -> "Credit · " + (sale.customerName ?: "Customer") }, fontWeight = FontWeight.SemiBold, color = SalesInk)
+                        if (sale.paymentMethod == "CREDIT") Text("Outstanding: " + money((sale.totalMinor - sale.amountPaidMinor).coerceAtLeast(0L)), color = Color(0xFFB94A48), fontSize = 11.sp)
                         Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(sale.createdAt)), fontSize = 11.sp, color = SalesMuted)
                     }
                     Text(money(sale.totalMinor), fontWeight = FontWeight.Bold, color = SalesInk)
@@ -156,17 +162,26 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = payment == "ECOCASH", onClick = { payment = "ECOCASH" }); Text("EcoCash")
                 }
-                Text("Confirming saves the sale and deducts the sold quantities from stock.", fontSize = 12.sp, color = SalesMuted)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = payment == "CREDIT", onClick = { payment = "CREDIT" }); Text("Credit (unpaid)")
+                }
+                if (payment == "CREDIT") OutlinedTextField(
+                    value = customerName, onValueChange = { customerName = it },
+                    label = { Text("Customer name") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                Text(if (payment == "CREDIT") "This sale will be recorded as outstanding credit. Stock is deducted immediately." else "Confirming saves the sale and deducts the sold quantities from stock.", fontSize = 12.sp, color = SalesMuted)
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = {
+            TextButton(enabled = !busy && (payment != "CREDIT" || customerName.isNotBlank()), onClick = {
                 busy = true
                 scope.launch {
                     try {
                         dao.recordSale(shop.id, payment, cartProducts.map { SaleCartLine(it.first.id, it.second) },
-                            UUID.randomUUID().toString(), System.currentTimeMillis())
+                            UUID.randomUUID().toString(), System.currentTimeMillis(), customerName.takeIf { payment == "CREDIT" })
                         cart = emptyMap()
+                        customerName = ""
+                        payment = "CASH"
                         message = "Sale saved successfully."
                         checkoutOpen = false
                     } catch (e: Exception) {
