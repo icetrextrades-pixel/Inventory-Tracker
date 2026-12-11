@@ -15,6 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import java.math.BigDecimal
+import java.math.RoundingMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -55,6 +59,8 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
     var checkoutOpen by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var priceProduct by remember { mutableStateOf<zw.co.mutowei.app.data.ProductEntity?>(null) }
+    var priceInput by remember { mutableStateOf("") }
     val cartProducts = cart.mapNotNull { entry -> products.firstOrNull { it.id == entry.key }?.let { it to entry.value } }
     val total = cartProducts.sumOf { it.first.sellingPriceMinor * it.second }
     val filtered = products.filter { it.name.contains(search, ignoreCase = true) }
@@ -99,6 +105,9 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
                         Text(product.name, fontWeight = FontWeight.SemiBold, color = SalesInk)
                         Text((if (priceSet) money(product.sellingPriceMinor) else "Price not set") + " · " +
                             product.quantityOnHand + " " + product.baseUnit + " available", fontSize = 11.sp, color = SalesMuted)
+                        TextButton(onClick = { priceProduct = product; priceInput = if (priceSet) BigDecimal.valueOf(product.sellingPriceMinor, 2).toPlainString() else "" }) {
+                            Text(if (priceSet) "Edit price" else "Set selling price", color = SalesNavy, fontSize = 11.sp)
+                        }
                     }
                     IconButton(enabled = qty > 0, onClick = { cart = if (qty <= 1) cart - product.id else cart + (product.id to (qty - 1)) }) {
                         Icon(Icons.Default.Remove, "Decrease")
@@ -148,6 +157,42 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
             }
         }
     }
+
+    if (priceProduct != null) AlertDialog(
+        onDismissRequest = { priceProduct = null },
+        title = { Text("Set selling price") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(priceProduct!!.name, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    value = priceInput,
+                    onValueChange = { value -> if (value.matches(Regex("^\\\\d*(\\\\.\\\\d{0,2})?$"))) priceInput = value },
+                    label = { Text("Selling price ($)") },
+                    placeholder = { Text("e.g. 1.50") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("This changes the selling price only. Stock quantity is not affected.", fontSize = 12.sp, color = SalesMuted)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val minor = try { BigDecimal(priceInput).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact() } catch (_: Exception) { 0L }
+                if (minor > 0L) {
+                    val target = priceProduct!!
+                    scope.launch {
+                        try {
+                            dao.updateSellingPrice(target.id, minor, System.currentTimeMillis())
+                            message = "Price updated for " + target.name
+                            priceProduct = null
+                        } catch (e: Exception) { message = "Price not updated: " + (e.message ?: "Please try again.") }
+                    }
+                } else message = "Enter a valid price greater than $0.00."
+            }) { Text("Save price") }
+        },
+        dismissButton = { TextButton(onClick = { priceProduct = null }) { Text("Cancel") } }
+    )
 
     if (checkoutOpen) AlertDialog(
         onDismissRequest = { if (!busy) checkoutOpen = false },
