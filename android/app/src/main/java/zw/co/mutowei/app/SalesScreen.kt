@@ -166,7 +166,7 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
                 Text(priceProduct!!.name, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = priceInput,
-                    onValueChange = { value -> if (value.matches(Regex("^\\\\d*(\\\\.\\\\d{0,2})?$"))) priceInput = value },
+                    onValueChange = { value -> if (value.matches(Regex("^\\d*(\\.\\d{0,2})?$"))) priceInput = value },
                     label = { Text("Selling price ($)") },
                     placeholder = { Text("e.g. 1.50") },
                     singleLine = true,
