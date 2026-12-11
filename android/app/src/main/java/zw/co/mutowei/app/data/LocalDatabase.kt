@@ -256,7 +256,7 @@ interface StockDao {
 
 @Database(
     entities = [ProductEntity::class, ProductPackageEntity::class, StockMovementEntity::class, SyncQueueEntity::class, SaleEntity::class, SaleLineEntity::class, StockImportEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class MutoweiDatabase : RoomDatabase() {
