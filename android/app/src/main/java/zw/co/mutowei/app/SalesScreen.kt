@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import zw.co.mutowei.app.data.DatabaseProvider
 import zw.co.mutowei.app.data.SaleCartLine
+import zw.co.mutowei.app.data.SaleEntity
 import zw.co.mutowei.app.data.Shop
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,6 +46,8 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
     val dao = remember { DatabaseProvider.get(context).stockDao() }
     val products by dao.observeProducts(shop.id).collectAsState(initial = emptyList())
     val sales by dao.observeSales(shop.id).collectAsState(initial = emptyList())
+    val outstandingCredits by dao.observeOutstandingCredits(shop.id).collectAsState(initial = emptyList())
+    val creditPayments by dao.observeCreditPayments(shop.id).collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     LaunchedEffect(shop) { if (shop == Shop.BIZZY) BizzyAuditCatalogue.seed(dao) }
     val todayStart = remember { LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() }
@@ -61,6 +64,9 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
     var message by remember { mutableStateOf<String?>(null) }
     var priceProduct by remember { mutableStateOf<zw.co.mutowei.app.data.ProductEntity?>(null) }
     var priceInput by remember { mutableStateOf("") }
+    var repaymentSale by remember { mutableStateOf<SaleEntity?>(null) }
+    var repaymentAmount by remember { mutableStateOf("") }
+    var repaymentMethod by remember { mutableStateOf("CASH") }
     val cartProducts = cart.mapNotNull { entry -> products.firstOrNull { it.id == entry.key }?.let { it to entry.value } }
     val total = cartProducts.sumOf { it.first.sellingPriceMinor * it.second }
     val filtered = products.filter { it.name.contains(search, ignoreCase = true) }
@@ -156,7 +162,93 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
                 }
             }
         }
+
+        item { Text("OUTSTANDING CREDIT", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SalesMuted, letterSpacing = 1.2.sp) }
+        if (outstandingCredits.isEmpty()) item { Text("No unpaid customer balances.", color = SalesMuted, fontSize = 12.sp) }
+        else items(outstandingCredits, key = { "credit-" + it.id }) { sale ->
+            val balance = (sale.totalMinor - sale.amountPaidMinor).coerceAtLeast(0L)
+            Surface(color = Color.White, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(sale.customerName ?: "Customer", fontWeight = FontWeight.SemiBold, color = SalesInk)
+                            Text("Credit sale · " + SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(sale.createdAt)), fontSize = 11.sp, color = SalesMuted)
+                        }
+                        Text(money(balance), color = Color(0xFFB94A48), fontWeight = FontWeight.Bold)
+                    }
+                    Text("Paid " + money(sale.amountPaidMinor) + " of " + money(sale.totalMinor), fontSize = 11.sp, color = SalesMuted)
+                    Button(onClick = {
+                        repaymentSale = sale
+                        repaymentAmount = ""
+                        repaymentMethod = "CASH"
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = SalesNavy), shape = RoundedCornerShape(10.dp)) {
+                        Text("Record repayment")
+                    }
+                }
+            }
+        }
+        item { Text("RECENT CREDIT REPAYMENTS", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = SalesMuted, letterSpacing = 1.2.sp) }
+        if (creditPayments.isEmpty()) item { Text("No credit repayments recorded yet.", color = SalesMuted, fontSize = 12.sp) }
+        else items(creditPayments.take(10), key = { "payment-" + it.id }) { paymentRecord ->
+            Surface(color = Color.White, shape = RoundedCornerShape(11.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (paymentRecord.paymentMethod == "CASH") "Cash repayment" else "EcoCash repayment", fontWeight = FontWeight.SemiBold, color = SalesInk)
+                        Text(SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(paymentRecord.createdAt)), fontSize = 11.sp, color = SalesMuted)
+                    }
+                    Text(money(paymentRecord.amountMinor), fontWeight = FontWeight.Bold, color = SalesInk)
+                }
+            }
+        }
     }
+
+    if (repaymentSale != null) AlertDialog(
+        onDismissRequest = { if (!busy) repaymentSale = null },
+        title = { Text("Record credit repayment", fontWeight = FontWeight.Bold) },
+        text = {
+            val selectedSale = repaymentSale!!
+            val balance = (selectedSale.totalMinor - selectedSale.amountPaidMinor).coerceAtLeast(0L)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(selectedSale.customerName ?: "Customer", fontWeight = FontWeight.SemiBold)
+                Text("Outstanding balance: " + money(balance), color = Color(0xFFB94A48), fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = repaymentAmount,
+                    onValueChange = { value -> if (value.matches(Regex("^\\d*(\\.\\d{0,2})?$"))) repaymentAmount = value },
+                    label = { Text("Amount received ($)") },
+                    placeholder = { Text("e.g. 5.00") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Payment method", fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = repaymentMethod == "CASH", onClick = { repaymentMethod = "CASH" }); Text("Cash")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = repaymentMethod == "ECOCASH", onClick = { repaymentMethod = "ECOCASH" }); Text("EcoCash")
+                }
+                Text("Partial repayments are allowed. The outstanding balance will update automatically.", fontSize = 12.sp, color = SalesMuted)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                val amountMinor = try { BigDecimal(repaymentAmount).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact() } catch (_: Exception) { 0L }
+                val target = repaymentSale!!
+                busy = true
+                scope.launch {
+                    try {
+                        dao.recordCreditPayment(target.id, shop.id, amountMinor, repaymentMethod, UUID.randomUUID().toString(), System.currentTimeMillis())
+                        message = "Repayment saved successfully."
+                        repaymentSale = null
+                        repaymentAmount = ""
+                    } catch (e: Exception) {
+                        message = "Repayment not saved: " + (e.message ?: "Please check the amount and try again.")
+                    } finally { busy = false }
+                }
+            }) { Text(if (busy) "Saving…" else "Save repayment") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = { repaymentSale = null }) { Text("Cancel") } }
+    )
 
     if (priceProduct != null) AlertDialog(
         onDismissRequest = { priceProduct = null },
