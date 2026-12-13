@@ -87,6 +87,17 @@ data class SaleLineEntity(
     val lineTotalMinor: Long
 )
 
+
+@Entity(tableName = "credit_payments", indices = [Index("saleId"), Index("shopId"), Index("createdAt")])
+data class CreditPaymentEntity(
+    @PrimaryKey val id: String,
+    val saleId: String,
+    val shopId: String,
+    val amountMinor: Long,
+    val paymentMethod: String,
+    val createdAt: Long
+)
+
 data class SaleCartLine(val productId: String, val quantity: Int)
 
 @Entity(tableName = "stock_imports", indices = [Index("shopId"), Index("appliedAt")])
@@ -164,6 +175,21 @@ interface StockDao {
 
     @Query("SELECT * FROM sales WHERE shopId = :shopId ORDER BY createdAt DESC LIMIT 100")
     fun observeSales(shopId: String): Flow<List<SaleEntity>>
+
+    @Query("SELECT * FROM sales WHERE id = :saleId LIMIT 1")
+    suspend fun getSale(saleId: String): SaleEntity?
+
+    @Query("SELECT * FROM sales WHERE shopId = :shopId AND paymentMethod = 'CREDIT' AND amountPaidMinor < totalMinor ORDER BY createdAt ASC")
+    fun observeOutstandingCredits(shopId: String): Flow<List<SaleEntity>>
+
+    @Query("SELECT * FROM credit_payments WHERE shopId = :shopId ORDER BY createdAt DESC LIMIT 30")
+    fun observeCreditPayments(shopId: String): Flow<List<CreditPaymentEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertCreditPayment(payment: CreditPaymentEntity)
+
+    @Query("UPDATE sales SET amountPaidMinor = amountPaidMinor + :amountMinor WHERE id = :saleId AND shopId = :shopId AND paymentMethod = 'CREDIT' AND amountPaidMinor + :amountMinor <= totalMinor")
+    suspend fun increaseSalePaidAmount(saleId: String, shopId: String, amountMinor: Long): Int
 
     @Query("SELECT * FROM sale_lines WHERE saleId = :saleId ORDER BY productName COLLATE NOCASE")
     suspend fun getSaleLines(saleId: String): List<SaleLineEntity>
@@ -250,6 +276,32 @@ interface StockDao {
     }
 
     @Transaction
+    suspend fun recordCreditPayment(
+        saleId: String,
+        shopId: String,
+        amountMinor: Long,
+        paymentMethod: String,
+        paymentId: String,
+        createdAt: Long
+    ) {
+        require(amountMinor > 0L) { "Repayment must be greater than $0.00" }
+        require(paymentMethod == "CASH" || paymentMethod == "ECOCASH") { "Choose Cash or EcoCash" }
+        val sale = getSale(saleId) ?: error("Credit sale not found")
+        check(sale.shopId == shopId && sale.paymentMethod == "CREDIT") { "Credit sale does not belong to this shop" }
+        val outstanding = (sale.totalMinor - sale.amountPaidMinor).coerceAtLeast(0L)
+        check(outstanding > 0L) { "This credit has already been fully paid" }
+        require(amountMinor <= outstanding) { "Repayment exceeds the outstanding balance" }
+        val updated = increaseSalePaidAmount(saleId, shopId, amountMinor)
+        check(updated == 1) { "Credit balance changed. Refresh and try again." }
+        insertCreditPayment(CreditPaymentEntity(paymentId, saleId, shopId, amountMinor, paymentMethod, createdAt))
+        enqueue(SyncQueueEntity(
+            UUID.randomUUID().toString(), shopId, "CREDIT_PAYMENT",
+            """{"paymentId":"$paymentId","saleId":"$saleId","amountMinor":$amountMinor,"paymentMethod":"$paymentMethod"}""",
+            createdAt
+        ))
+    }
+
+    @Transaction
     suspend fun recordMovement(movement: StockMovementEntity, queueItem: SyncQueueEntity) {
         val updated = changeQuantity(movement.productId, movement.quantityDelta, movement.createdAt)
         check(updated == 1) { "Stock cannot go below zero or product no longer exists" }
@@ -259,8 +311,8 @@ interface StockDao {
 }
 
 @Database(
-    entities = [ProductEntity::class, ProductPackageEntity::class, StockMovementEntity::class, SyncQueueEntity::class, SaleEntity::class, SaleLineEntity::class, StockImportEntity::class],
-    version = 6,
+    entities = [ProductEntity::class, ProductPackageEntity::class, StockMovementEntity::class, SyncQueueEntity::class, SaleEntity::class, SaleLineEntity::class, StockImportEntity::class, CreditPaymentEntity::class],
+    version = 7,
     exportSchema = false
 )
 abstract class MutoweiDatabase : RoomDatabase() {
