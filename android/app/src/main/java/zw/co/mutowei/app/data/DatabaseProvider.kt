@@ -79,6 +79,24 @@ private val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+private val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS credit_payments (
+                id TEXT NOT NULL PRIMARY KEY,
+                saleId TEXT NOT NULL,
+                shopId TEXT NOT NULL,
+                amountMinor INTEGER NOT NULL,
+                paymentMethod TEXT NOT NULL,
+                createdAt INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_credit_payments_saleId ON credit_payments(saleId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_credit_payments_shopId ON credit_payments(shopId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_credit_payments_createdAt ON credit_payments(createdAt)")
+    }
+}
+
 object DatabaseProvider {
     @Volatile private var instance: MutoweiDatabase? = null
 
@@ -88,7 +106,7 @@ object DatabaseProvider {
                 context.applicationContext,
                 MutoweiDatabase::class.java,
                 "mutowei-local.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build().also { instance = it }
         }
 }
