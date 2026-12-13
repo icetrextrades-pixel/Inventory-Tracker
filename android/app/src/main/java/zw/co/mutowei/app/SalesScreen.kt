@@ -54,6 +54,7 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
     val todaySales = sales.filter { it.createdAt >= todayStart }
     val cashToday = todaySales.filter { it.paymentMethod == "CASH" }.sumOf { it.totalMinor }
     val ecoCashToday = todaySales.filter { it.paymentMethod == "ECOCASH" }.sumOf { it.totalMinor }
+    val creditRepaymentsToday = creditPayments.filter { it.createdAt >= todayStart }.sumOf { it.amountMinor }
     val creditToday = todaySales.filter { it.paymentMethod == "CREDIT" }.sumOf { (it.totalMinor - it.amountPaidMinor).coerceAtLeast(0L) }
     var search by remember(shop.id) { mutableStateOf("") }
     var cart by remember(shop.id) { mutableStateOf<Map<String, Int>>(emptyMap()) }
@@ -90,9 +91,12 @@ fun SalesScreen(shop: Shop, padding: PaddingValues) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("EcoCash", color = SalesMuted, fontSize = 12.sp); Text(money(ecoCashToday), fontWeight = FontWeight.SemiBold, color = SalesInk)
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Credit repayments", color = SalesMuted, fontSize = 12.sp); Text(money(creditRepaymentsToday), fontWeight = FontWeight.SemiBold, color = SalesInk)
+                    }
                     HorizontalDivider()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total received", fontWeight = FontWeight.Bold, color = SalesInk); Text(money(cashToday + ecoCashToday), fontWeight = FontWeight.Bold, color = SalesNavy)
+                        Text("Total received", fontWeight = FontWeight.Bold, color = SalesInk); Text(money(cashToday + ecoCashToday + creditRepaymentsToday), fontWeight = FontWeight.Bold, color = SalesNavy)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("New credit today", color = SalesMuted, fontSize = 12.sp); Text(money(creditToday), fontWeight = FontWeight.SemiBold, color = Color(0xFFB94A48))
